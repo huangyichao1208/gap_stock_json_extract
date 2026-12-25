@@ -14,7 +14,8 @@
 | No price up to the announcement day | Skip the stock. It is usually newly listed |
 | Output | One `gapstock_YYYYMMDD.json` per quarter, with a 来源 (source) field |
 | Duplicates | Skip a stock code already found in the same quarter, from any source |
-| Saving | Write only when there are new stocks. Keep one `.bak` of the previous version |
+| Checked stocks | Save stocks without a gap in `checked_YYYYMMDD.json`, and do not ask for their prices again |
+| Saving | Write old plus new, and only when there is something new. Git keeps earlier versions |
 
 ## Not decided yet
 
@@ -32,3 +33,11 @@ Use real data for yg: forecasts from AKShare and daily prices from BaoStock.
 - A stock with no prices, such as a new listing, gives `[]` and is skipped.
 - Show a percentage when there are at least 50 stocks.
 - The mock data is now used only by the tests.
+
+# FR03
+Ask for prices only for stocks that have not been checked before.
+- To check = candidates - gap stocks - checked stocks.
+- A stock is checked when the next trading day's price exists and there is no gap.
+- Waiting stocks, failed stocks and stocks without prices are not marked as checked, so the next run tries them again.
+- A new announcement date means a new check. The new date replaces the old one.
+- Log in to BaoStock only when there is a price to ask for. The percentage counts only the stocks to check.

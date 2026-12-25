@@ -76,11 +76,12 @@ def test_prices(baostock):
     """Log in once and query 10 days on each side."""
     baostock.results = [FakeResult([["2026-12-24", "10.7800", "10.9500"]]), FakeResult()]
     client = BaoStockClient()
+    assert client.get_daily("920306", "2026-12-24") == []
+    assert baostock.logins == 0  # No query, so no login
     assert client.get_daily("600000", "2026-12-24") == [
         {"date": "2026-12-24", "low": "10.7800", "high": "10.9500"},
     ]
     assert client.get_daily("301661", "2026-08-02") == []
-    assert client.get_daily("920306", "2026-12-24") == []
     assert baostock.logins == 1
     assert baostock.queries[0] == ("sh.600000", "2026-12-14", "2027-01-03")
     assert len(baostock.queries) == 2
@@ -106,4 +107,4 @@ def test_lost_connection_logs_in_again(baostock):
 def test_failed_login(monkeypatch):
     monkeypatch.setattr(price_client.bs, "login", lambda: FakeResult(error_code="10002007"))
     with pytest.raises(ConnectionError):
-        BaoStockClient()
+        BaoStockClient().get_daily("600000", "2026-12-24")

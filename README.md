@@ -18,7 +18,7 @@ uv run pytest
 | Quarter | `1` to `4` |
 | Source | `yg` forecasts (业绩预告), `kb` preliminary results (业绩快报), `bg` full reports (业绩报表) |
 
-Results are saved in `data/`. Running the same quarter again adds only new stocks. The tests use invented data and need no network.
+Results are saved in `data/`. `gapstock_*.json` holds the gap stocks, and `checked_*.json` remembers stocks without a gap. Running the same quarter again checks only new announcements. The tests use invented data and need no network.
 
 ## Documentation
 

@@ -20,8 +20,8 @@ class BaoStockClient:
     TIMEOUT = 30
 
     def __init__(self):
-        """Log in once, then use the same connection for every stock."""
-        self.login()
+        """Do not log in yet, because there may be nothing to check."""
+        self.logged_in = False
 
     def login(self):
         """Open a new connection, or raise ConnectionError."""
@@ -31,6 +31,7 @@ class BaoStockClient:
         socket.setdefaulttimeout(None)
         if result.error_code != "0":
             raise ConnectionError(f"BaoStock login failed: {result.error_msg}")
+        self.logged_in = True
 
     def query(self, code, start, end):
         """Ask BaoStock for unadjusted daily prices."""
@@ -49,6 +50,10 @@ class BaoStockClient:
         full_code = add_exchange(code)
         if full_code is None:
             return []
+
+        # Log in for the first stock, then use the same connection for the others.
+        if not self.logged_in:
+            self.login()
 
         day = date.fromisoformat(announce_date)
         start = str(day - timedelta(days=self.DAYS))

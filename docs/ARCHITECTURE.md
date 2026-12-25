@@ -5,10 +5,10 @@
 ```text
 main.py  →  GapStockService.run()
               ├── source.fetch() and source.select()   strong earnings news
-              ├── repository.found_codes()             skip stocks already found
+              ├── repository.found_codes(), checked_dates()   skip stocks already checked
               ├── prices.get_daily()                   daily prices
               ├── detect_gap()                         at least 3%
-              └── repository.add()                     quarterly JSON
+              └── repository.add(), add_checked()      two JSON files per quarter
 ```
 
 ## Files
@@ -38,6 +38,7 @@ main.py  →  GapStockService.run()
 
 - **Functions for the gap rules.** They only turn input into output and hold no data, so a class would add nothing.
 - **Files named by quarter, not run date.** Quarters cannot mix, and there are no old dated files to find and delete.
+- **Checked stocks have their own file.** The web app reads `gapstock_*.json`, so stocks without a gap must not be in it.
 - **No list of waiting stocks.** A stock without a price is not saved, so the next run checks it again.
 - **One failed stock is skipped, a lost connection stops the run.** The first affects one company. The second would make every later company look as if it had no price.
 - **Stocks are saved in `finally`.** Stocks already found are kept after an error or Ctrl+C.

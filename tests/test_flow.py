@@ -104,6 +104,56 @@ def test_percentage_starts_at_fifty_stocks(total, expected, capsys):
     assert capsys.readouterr().out == expected
 
 
+class CountingPriceClient(MockPriceClient):
+    """Remember which stocks were asked for."""
+
+    def __init__(self):
+        self.codes = []
+
+    def get_daily(self, code, announce_date):
+        self.codes.append(code)
+        return super().get_daily(code, announce_date)
+
+
+def run_and_count(folder):
+    """Return the codes that one run sent to the price client."""
+    service = make_service(folder)
+    service.prices = CountingPriceClient()
+    service.run()
+    return service.prices.codes
+
+
+def test_second_run_only_checks_the_difference(tmp_path):
+    """Only the waiting stock is checked again."""
+    assert run_and_count(tmp_path) == ["600001", "000002", "300003", "688004"]
+    checked = tmp_path / "checked_20260930.json"
+    assert json.loads(checked.read_text(encoding="utf-8")) == [
+        {"股票代码": "300003", "股票简称": "示例跳空太小", "公告日期": "2026-10-14"},
+    ]
+    assert run_and_count(tmp_path) == ["688004"]
+
+
+def test_new_announcement_date_is_checked_again(tmp_path):
+    """Keep the other stocks and replace the old date."""
+    service = make_service(tmp_path)
+    other = {"股票代码": "600009", "股票简称": "其他", "公告日期": "2026-10-10"}
+    old = {"股票代码": "300003", "股票简称": "示例跳空太小", "公告日期": "2026-10-10"}
+    service.repository.add_checked(service.period, [old, other])
+
+    assert "300003" in run_and_count(tmp_path)
+    assert service.repository.checked_dates(service.period) == {
+        "600009": "2026-10-10", "300003": "2026-10-14",
+    }
+
+
+def test_failed_and_unpriced_stocks_are_not_marked_as_checked(tmp_path, monkeypatch):
+    monkeypatch.setitem(MockPriceClient.PRICES, "688004", [])
+    service = make_service(tmp_path)
+    service.prices = BrokenPriceClient("300003", RuntimeError("bad data"))
+    service.run()
+    assert service.repository.checked_dates(service.period) == {}
+
+
 def test_two_runs_at_the_same_time_save_each_stock_once(tmp_path):
     """The second run finishes while the first one is still checking prices."""
     class SlowPriceClient(MockPriceClient):

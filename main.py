@@ -33,6 +33,7 @@ def main():
         return 1
 
     print(f"Candidates: {result['candidates']}")
+    print(f"Not checked before: {result['to_check']}")
     print(f"New gap stocks: {len(result['new'])}")
     print(f"Waiting for prices: {len(result['waiting'])}")
     print(f"Failed: {len(result['failed'])}")
