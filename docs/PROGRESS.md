@@ -1,9 +1,9 @@
 # Progress
 
-**Now:** FR04 is done.
-**Next:** Step 5 or 7.
+**Now:** FR05 is done. All three sources are built.
+**Next:** Step 5 or 8.
 
-Each step is one small commit. Search the code for `TODO Step` to find where to work.
+Each step is one small commit.
 
 | Step | Work | Where | Done when |
 |---|---|---|---|
@@ -13,11 +13,12 @@ Each step is one small commit. Search the code for `TODO Step` to find where to 
 | ✅ 4 | Get real prices from BaoStock | `BaoStockClient.get_daily()`, `main.py` | A real quarter is saved in `data/` |
 | 5 | Decide whether to include codes starting with 003 and 302 | `REQUIREMENTS.md`, then `add_exchange()` | The decision has a test |
 | ✅ 6 | Build `kb` (FR04) | `ExpressSource` | `uv run main.py 2026 3 kb` works |
-| 7 | Build `bg` | `ReportSource` | `uv run main.py 2026 3 bg` works |
+| ✅ 7 | Build `bg` (FR05) | `ReportSource` | `uv run main.py 2026 3 bg` works |
 | 8 | Show the results in the web app | Financial Research App | The Gap Stocks page shows the new quarter |
 
 ## Log
 
+- 2026-12-25: FR05. `bg` uses AKShare, with the same rule and the same checked file as `kb`.
 - 2026-12-25: FR04. `kb` uses AKShare. `yg` and `kb` share the checked file, which now keeps every announcement date.
 - 2026-12-25: FR03. Stocks without a gap are saved in `checked_YYYYMMDD.json`. Dropped the `.bak` idea, because Git keeps earlier versions.
 - 2026-12-25: First real run for 2026 Q3: 109 candidates, 9 gap stocks, 0 failed. `add()` now checks for duplicates again before writing.

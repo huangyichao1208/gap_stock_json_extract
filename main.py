@@ -27,7 +27,7 @@ def main():
         repository = GapStockRepository(OUTPUT_FOLDER)
         service = GapStockService(year, quarter, source, PRICE_CLIENT(), repository)
         result = service.run()
-    except (ValueError, NotImplementedError, OSError) as error:
+    except (ValueError, OSError) as error:
         # OSError includes network problems from both AKShare and BaoStock.
         print(f"Stopped: {error}")
         return 1

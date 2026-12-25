@@ -2,7 +2,7 @@
 
 A command line tool that finds Chinese A-shares whose price gaps up by at least 3% after strong earnings news. It writes one JSON file per quarter, in the format that the Financial Research App reads.
 
-> **Status:** `yg` and `kb` use real data from AKShare and BaoStock. `bg` is a placeholder. See [Progress](docs/PROGRESS.md).
+> **Status:** `yg`, `kb` and `bg` use real data from AKShare and BaoStock. See [Progress](docs/PROGRESS.md).
 
 ## Run
 

@@ -6,8 +6,8 @@ import pandas as pd
 import pytest
 
 import price_client
-from earnings_sources import ExpressSource, ForecastSource
-from mock_data import MockExpressSource, MockForecastSource
+from earnings_sources import ExpressSource, ForecastSource, ReportSource
+from mock_data import MockExpressSource, MockForecastSource, MockReportSource
 from price_client import BaoStockClient, add_exchange
 from report_period import ReportPeriod
 
@@ -50,6 +50,7 @@ def baostock(monkeypatch):
 @pytest.mark.parametrize("source, api, mock, count, first_date", [
     (ForecastSource(), "stock_yjyg_em", MockForecastSource, 4, "2026-10-14"),
     (ExpressSource(), "stock_yjkb_em", MockExpressSource, 3, "2026-10-21"),
+    (ReportSource(), "stock_yjbb_em", MockReportSource, 3, "2026-10-28"),
 ])
 def test_akshare_fetch(source, api, mock, count, first_date, monkeypatch):
     """Ask for the right quarter and turn the table into rows that select() accepts."""

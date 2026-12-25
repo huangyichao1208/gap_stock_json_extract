@@ -1,8 +1,8 @@
 import pytest
 
-from earnings_sources import ExpressSource, ForecastSource
+from earnings_sources import ExpressSource, ForecastSource, ReportSource
 from gap_rules import detect_gap, find_announcement_index
-from mock_data import bars, express, forecast
+from mock_data import bars, express, forecast, report
 from report_period import ReportPeriod
 
 
@@ -33,18 +33,22 @@ def test_forecast_rules():
     ]
 
 
-def test_express_rules():
+@pytest.mark.parametrize("source, make_row, day", [
+    (ExpressSource(), express, "2026-10-21"),
+    (ReportSource(), report, "2026-10-28"),
+])
+def test_express_and_report_rules(source, make_row, day):
     """Growth above 40% counts only when the company makes a profit."""
     rows = [
-        express("600001", "A", 40.1),
-        express("600002", "B", 40.0),
-        express("600003", "C", 90.0, profit=-1.0),
-        express("600004", "D", 90.0, profit=0.0),
-        express("600005", "E", float("nan")),
-        express("600006", "F", 90.0, profit=float("nan")),
+        make_row("600001", "A", 40.1),
+        make_row("600002", "B", 40.0),
+        make_row("600003", "C", 90.0, profit=-1.0),
+        make_row("600004", "D", 90.0, profit=0.0),
+        make_row("600005", "E", float("nan")),
+        make_row("600006", "F", 90.0, profit=float("nan")),
     ]
-    assert ExpressSource().select(rows) == [
-        {"股票代码": "600001", "股票简称": "A", "公告日期": "2026-10-21"},
+    assert source.select(rows) == [
+        {"股票代码": "600001", "股票简称": "A", "公告日期": day},
     ]
 
 

@@ -47,3 +47,10 @@ Build `kb` with preliminary results from AKShare.
 - Keep a company when net profit is above 0 and growth is above 40%.
 - A stock that already has a gap from `yg` is not checked again and keeps its source.
 - `yg` and `kb` share `checked_YYYYMMDD.json`. One code can have several announcement dates, and old entries are never replaced.
+
+# FR05
+Build `bg` with full reports from AKShare.
+- Use the same rule as `kb`: net profit above 0 and growth above 40%.
+- The announcement date is 最新公告日期, the date of the latest announcement. It can be later than the first report.
+- A stock that already has a gap from `yg` or `kb` is not checked again and keeps its source.
+- `bg` shares `checked_YYYYMMDD.json` with the other two sources.

@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from earnings_sources import ExpressSource, ForecastSource
+from earnings_sources import ExpressSource, ForecastSource, ReportSource
 
 PROFIT = "扣除非经常性损益后的净利润"
 
@@ -27,6 +27,17 @@ def express(code, name, growth, profit=1000000.0):
         "净利润-净利润": profit,
         "净利润-同比增长": growth,
         "公告日期": date(2026, 10, 21),
+    }
+
+
+def report(code, name, growth, profit=1000000.0):
+    """Build one row with the columns that ReportSource uses."""
+    return {
+        "股票代码": code,
+        "股票简称": name,
+        "净利润-净利润": profit,
+        "净利润-同比增长": growth,
+        "最新公告日期": date(2026, 10, 28),
     }
 
 
@@ -70,6 +81,22 @@ class MockExpressSource(ExpressSource):
         return self.ROWS
 
 
+class MockReportSource(ReportSource):
+    """Replace only fetch(). The real bg rules still choose the stocks."""
+
+    ROWS = [
+        report("600001", "示例次日跳空", 115.0),  # yg already found this one
+        report("600010", "示例快报跳空", 76.0),   # kb already found this one
+        report("600020", "示例报表跳空", 55.0),
+        report("600021", "示例亏损", 80.0, profit=-1000000.0),
+        report("600022", "示例增长不足", 40.0),
+    ]
+
+    def fetch(self, period):
+        """Return the same rows for every period."""
+        return self.ROWS
+
+
 class MockPriceClient:
     """Offer the same method as BaoStockClient without using the network."""
 
@@ -99,6 +126,12 @@ class MockPriceClient:
             ("2026-10-20", "4.80", "4.90"),
             ("2026-10-21", "4.85", "5.00"),
             ("2026-10-22", "5.30", "5.50"),
+        ),
+        # Gap after the bg announcement: 8.40 / 8.00 = +5%
+        "600020": bars(
+            ("2026-10-27", "7.70", "7.90"),
+            ("2026-10-28", "7.80", "8.00"),
+            ("2026-10-29", "8.40", "8.60"),
         ),
         # No price after the announcement day yet
         "688004": bars(

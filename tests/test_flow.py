@@ -6,7 +6,13 @@ import pytest
 import main
 from gap_stock_repository import GapStockRepository
 from gap_stock_service import GapStockService, show_progress
-from mock_data import MockExpressSource, MockForecastSource, MockPriceClient, bars
+from mock_data import (
+    MockExpressSource,
+    MockForecastSource,
+    MockPriceClient,
+    MockReportSource,
+    bars,
+)
 
 
 def make_service(folder, source=MockForecastSource):
@@ -20,6 +26,7 @@ def use_mocks(monkeypatch, folder):
     """Keep the command line tests away from the network and the data folder."""
     monkeypatch.setitem(main.SOURCES, "yg", MockForecastSource)
     monkeypatch.setitem(main.SOURCES, "kb", MockExpressSource)
+    monkeypatch.setitem(main.SOURCES, "bg", MockReportSource)
     monkeypatch.setattr(main, "PRICE_CLIENT", MockPriceClient)
     monkeypatch.setattr(main, "OUTPUT_FOLDER", folder)
 
@@ -152,6 +159,16 @@ def test_yg_and_kb_share_the_same_files(tmp_path):
     assert run_and_count(tmp_path, MockExpressSource) == []
 
 
+def test_bg_skips_gap_stocks_from_yg_and_kb(tmp_path):
+    run_and_count(tmp_path)
+    run_and_count(tmp_path, MockExpressSource)
+    assert run_and_count(tmp_path, MockReportSource) == ["600020"]
+
+    service = make_service(tmp_path)
+    last = service.repository.load(service.period)[-1]
+    assert (last["股票代码"], last["公告日期"], last["来源"]) == ("600020", "2026-10-28", "bg")
+
+
 def test_failed_and_unpriced_stocks_are_not_marked_as_checked(tmp_path, monkeypatch):
     monkeypatch.setitem(MockPriceClient.PRICES, "688004", [])
     service = make_service(tmp_path)
@@ -174,9 +191,9 @@ def test_two_runs_at_the_same_time_save_each_stock_once(tmp_path):
 
 
 def test_command_line(tmp_path, monkeypatch, capsys):
-    """Run yg first, then kb, as a user would."""
+    """Run yg, kb and bg in turn, as a user would."""
     use_mocks(monkeypatch, tmp_path)
-    for source, count in [("yg", 2), ("kb", 1)]:
+    for source, count in [("yg", 2), ("kb", 1), ("bg", 1)]:
         monkeypatch.setattr(sys, "argv", ["main.py", "2026", "3", source])
         assert main.main() == 0
         output = capsys.readouterr().out
@@ -189,7 +206,6 @@ def test_command_line(tmp_path, monkeypatch, capsys):
     (["2026", "3", "xx"], "Usage"),
     (["2026", "5", "yg"], "Quarter must be"),
     (["abc", "3", "yg"], "invalid literal"),
-    (["2026", "3", "bg"], "The bg source is not built yet."),
 ])
 def test_command_line_problems(arguments, message, tmp_path, monkeypatch, capsys):
     use_mocks(monkeypatch, tmp_path)

@@ -22,13 +22,13 @@ main.py  →  GapStockService.run()
 | `gap_stock_repository.py` | `GapStockRepository` | Read and write the JSON files |
 | `report_period.py` | `ReportPeriod` | Turn 2026 and 3 into `20260930` |
 | `gap_rules.py` | Two functions | Calculate the gap |
-| `mock_data.py` | `MockForecastSource`, `MockExpressSource`, `MockPriceClient` | Invented data for the tests |
+| `mock_data.py` | Three mock sources and `MockPriceClient` | Invented data for the tests |
 
 ## Object-oriented ideas
 
 | Idea | Where | Why |
 |---|---|---|
-| Inheritance | `ForecastSource` and `ExpressSource` are `EarningsSource` classes | Replaces three copied folders with one shared parent |
+| Inheritance | `ForecastSource`, `ExpressSource` and `ReportSource` are `EarningsSource` classes | Replaces three copied folders with one shared parent |
 | Polymorphism | `source.fetch()`, `source.is_candidate()` | The service treats every source the same way |
 | Composition | The service creates its own `ReportPeriod` | The period belongs only to that service |
 | Aggregation | The service holds a source, a price client and a repository | They are created outside and can exist without it |

@@ -14,7 +14,7 @@ class EarningsSource:
 
     def fetch(self, period):
         """Return one dictionary per row for the report period."""
-        raise NotImplementedError(f"The {self.name} source is not built yet.")
+        raise NotImplementedError("Each child class must write its own fetch().")
 
     def is_candidate(self, row):
         """Check the growth rate. A missing rate (NaN) is never above the limit."""
@@ -76,5 +76,13 @@ class ReportSource(EarningsSource):
     """bg — full reports (业绩报表) from ak.stock_yjbb_em."""
 
     name = "bg"
+    date_column = "最新公告日期"
 
-    # TODO Step 7: same as kb, but the date column is 最新公告日期.
+    def fetch(self, period):
+        """Read every full report for the quarter. This can take a minute."""
+        table = ak.stock_yjbb_em(date=period.date_text())
+        return table.to_dict("records")
+
+    def is_candidate(self, row):
+        """Use the same rule as kb: a profit, and enough growth."""
+        return row["净利润-净利润"] > 0 and super().is_candidate(row)
