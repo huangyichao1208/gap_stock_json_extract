@@ -2,7 +2,7 @@
 
 A command line tool that finds Chinese A-shares whose price gaps up by at least 3% after strong earnings news. It writes one JSON file per quarter, in the format that the Financial Research App reads.
 
-> **Status:** Step 1, the skeleton. The `yg` path runs end to end on invented data. `kb` and `bg` are placeholders. See [Progress](docs/PROGRESS.md).
+> **Status:** `yg` uses real data from AKShare and BaoStock. `kb` and `bg` are placeholders. See [Progress](docs/PROGRESS.md).
 
 ## Run
 
@@ -17,6 +17,8 @@ uv run pytest
 | Year | `2026` |
 | Quarter | `1` to `4` |
 | Source | `yg` forecasts (业绩预告), `kb` preliminary results (业绩快报), `bg` full reports (业绩报表) |
+
+Results are saved in `data/`. Running the same quarter again adds only new stocks. The tests use invented data and need no network.
 
 ## Documentation
 

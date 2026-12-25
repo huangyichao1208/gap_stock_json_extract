@@ -5,7 +5,7 @@ import pytest
 
 import main
 from gap_stock_repository import GapStockRepository
-from gap_stock_service import GapStockService
+from gap_stock_service import GapStockService, show_progress
 from mock_data import MockForecastSource, MockPriceClient, bars
 
 
@@ -14,6 +14,13 @@ def make_service(folder):
     return GapStockService(
         2026, 3, MockForecastSource(), MockPriceClient(), GapStockRepository(folder)
     )
+
+
+def use_mocks(monkeypatch, folder):
+    """Keep the command line tests away from the network and the data folder."""
+    monkeypatch.setitem(main.SOURCES, "yg", MockForecastSource)
+    monkeypatch.setattr(main, "PRICE_CLIENT", MockPriceClient)
+    monkeypatch.setattr(main, "OUTPUT_FOLDER", folder)
 
 
 def test_yg_flow_saves_gap_stocks(tmp_path):
@@ -60,11 +67,63 @@ def test_newly_listed_stock_is_skipped(days, tmp_path, monkeypatch):
     assert result["waiting"] == []
 
 
+class BrokenPriceClient(MockPriceClient):
+    """Raise an error for one stock and use the mock prices for the others."""
+
+    def __init__(self, code, error):
+        self.code = code
+        self.error = error
+
+    def get_daily(self, code, announce_date):
+        if code == self.code:
+            raise self.error
+        return super().get_daily(code, announce_date)
+
+
+def test_one_failed_stock_does_not_stop_the_run(tmp_path):
+    service = make_service(tmp_path)
+    service.prices = BrokenPriceClient("600001", RuntimeError("bad data"))
+    result = service.run()
+    assert [stock["股票代码"] for stock in result["new"]] == ["000002"]
+    assert [stock["原因"] for stock in result["failed"]] == ["bad data"]
+    # Failed stocks are not saved, so the next run finds this one.
+    assert [stock["股票代码"] for stock in make_service(tmp_path).run()["new"]] == ["600001"]
+
+
+def test_lost_connection_keeps_stocks_already_found(tmp_path):
+    service = make_service(tmp_path)
+    service.prices = BrokenPriceClient("000002", ConnectionError("offline"))
+    with pytest.raises(ConnectionError):
+        service.run()
+    assert service.repository.found_codes(service.period) == {"600001"}
+
+
+@pytest.mark.parametrize("total, expected", [(49, ""), (50, "\rChecking prices: 50%")])
+def test_percentage_starts_at_fifty_stocks(total, expected, capsys):
+    show_progress(25, total)
+    assert capsys.readouterr().out == expected
+
+
+def test_two_runs_at_the_same_time_save_each_stock_once(tmp_path):
+    """The second run finishes while the first one is still checking prices."""
+    class SlowPriceClient(MockPriceClient):
+        def get_daily(self, code, announce_date):
+            make_service(tmp_path).run()
+            return super().get_daily(code, announce_date)
+
+    service = make_service(tmp_path)
+    service.prices = SlowPriceClient()
+    service.run()
+    assert len(service.repository.load(service.period)) == 2
+
+
 def test_command_line(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(main, "OUTPUT_FOLDER", tmp_path)
+    use_mocks(monkeypatch, tmp_path)
     monkeypatch.setattr(sys, "argv", ["main.py", "2026", "3", "yg"])
     assert main.main() == 0
-    assert "New gap stocks: 2" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "New gap stocks: 2" in output
+    assert "600001" not in output  # The stocks are only in the JSON
 
 
 @pytest.mark.parametrize("arguments, message", [
@@ -76,7 +135,7 @@ def test_command_line(tmp_path, monkeypatch, capsys):
     (["2026", "3", "bg"], "The bg source is not built yet."),
 ])
 def test_command_line_problems(arguments, message, tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(main, "OUTPUT_FOLDER", tmp_path)
+    use_mocks(monkeypatch, tmp_path)
     monkeypatch.setattr(sys, "argv", ["main.py"] + arguments)
     assert main.main() == 1
     assert message in capsys.readouterr().out

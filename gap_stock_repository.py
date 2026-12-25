@@ -25,9 +25,12 @@ class GapStockRepository:
 
     def add(self, period, stocks):
         """Append new stocks. Leave the file alone when there is nothing new."""
-        if not stocks:
+        # Check again here, because another run may have saved the same stocks.
+        found = self.found_codes(period)
+        new = [stock for stock in stocks if stock["股票代码"] not in found]
+        if not new:
             return
-        merged = self.load(period) + stocks
+        merged = self.load(period) + new
         path = self.path(period)
         self.folder.mkdir(parents=True, exist_ok=True)
         # TODO Step 2: copy the current file to .bak before replacing it.

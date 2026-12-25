@@ -8,7 +8,8 @@
 | `yg` candidates | 预告类型 is 预增, 预测指标 is 扣除非经常性损益后的净利润 and growth is above 40% |
 | `kb` and `bg` candidates | Net profit is above 0 and growth is above 40% |
 | Gap | A day's low is at least 3% above the previous trading day's high |
-| Days checked | The trading day after the announcement first, then the announcement day |
+| Days checked | The trading day after the announcement first, then the announcement day. Either gap is enough |
+| Weekend announcement | Use the Friday before it. Check Monday against Friday, then Friday against Thursday. Either gap is enough |
 | No price for the next trading day yet | Count the stock as waiting. Compare it again on the next run |
 | No price up to the announcement day | Skip the stock. It is usually newly listed |
 | Output | One `gapstock_YYYYMMDD.json` per quarter, with a 来源 (source) field |
@@ -17,9 +18,17 @@
 
 ## Not decided yet
 
-- **Weekend announcements.** The rule falls back to Friday and can count a gap that happened before the news. Should it check only the next trading day?
 - **Stock codes.** The old scripts skip codes starting with 003 and 302. Should they be included?
 
 # FR01
 Build end-to-end yg flow with mock data.
 Real APIs (AKShare, BaoStock) and edge cases will be added later.
+
+# FR02
+Use real data for yg: forecasts from AKShare and daily prices from BaoStock.
+- Log in to BaoStock once. Query 10 days on each side of the announcement.
+- One failed stock does not stop the run. Show its code and reason at the end. The next run checks it again.
+- If the connection is lost, log in once more. If that fails, keep the stocks already found and stop with a message.
+- A stock with no prices, such as a new listing, gives `[]` and is skipped.
+- Show a percentage when there are at least 50 stocks.
+- The mock data is now used only by the tests.

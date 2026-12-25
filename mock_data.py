@@ -1,4 +1,6 @@
-"""Invented companies and prices, so the flow runs before the real sources exist."""
+"""Invented companies and prices, so the tests run without the network."""
+
+from datetime import date
 
 from earnings_sources import ForecastSource
 
@@ -13,7 +15,7 @@ def forecast(code, name, growth, kind="预增", indicator=PROFIT):
         "预测指标": indicator,
         "预告类型": kind,
         "业绩变动幅度": growth,
-        "公告日期": "2026-10-14",
+        "公告日期": date(2026, 10, 14),  # AKShare returns date objects
     }
 
 
@@ -33,6 +35,7 @@ class MockForecastSource(ForecastSource):
         forecast("600005", "示例增长不足", 35.0),
         forecast("600006", "示例扭亏", 500.0, kind="扭亏"),
         forecast("600007", "示例营业收入", 90.0, indicator="营业收入"),
+        forecast("600008", "示例没有幅度", float("nan")),
     ]
 
     def fetch(self, period):

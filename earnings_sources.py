@@ -1,3 +1,6 @@
+import akshare as ak
+
+
 class EarningsSource:
     """Share the steps that are the same for all three kinds of earnings news.
 
@@ -40,7 +43,10 @@ class ForecastSource(EarningsSource):
     name = "yg"
     growth_column = "业绩变动幅度"
 
-    # TODO Step 3: add fetch(self, period) here and call AKShare.
+    def fetch(self, period):
+        """Read every forecast for the quarter. This can take a few seconds."""
+        table = ak.stock_yjyg_em(date=period.date_text())
+        return table.to_dict("records")
 
     def is_candidate(self, row):
         """Keep profit increases measured without one-off items."""

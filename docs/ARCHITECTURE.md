@@ -18,11 +18,11 @@ main.py  →  GapStockService.run()
 | `main.py` | `main()` | Read `sys.argv`, create the objects and print the result |
 | `gap_stock_service.py` | `GapStockService` | Run the steps in order |
 | `earnings_sources.py` | `EarningsSource` and three children | Get earnings news and select strong companies |
-| `price_client.py` | `BaoStockClient` | Get daily prices |
+| `price_client.py` | `BaoStockClient`, `add_exchange()` | Log in once and get daily prices |
 | `gap_stock_repository.py` | `GapStockRepository` | Read and write the JSON files |
 | `report_period.py` | `ReportPeriod` | Turn 2026 and 3 into `20260930` |
 | `gap_rules.py` | Two functions | Calculate the gap |
-| `mock_data.py` | `MockForecastSource`, `MockPriceClient` | Invented data for the skeleton and tests |
+| `mock_data.py` | `MockForecastSource`, `MockPriceClient` | Invented data for the tests |
 
 ## Object-oriented ideas
 
@@ -39,4 +39,6 @@ main.py  →  GapStockService.run()
 - **Functions for the gap rules.** They only turn input into output and hold no data, so a class would add nothing.
 - **Files named by quarter, not run date.** Quarters cannot mix, and there are no old dated files to find and delete.
 - **No list of waiting stocks.** A stock without a price is not saved, so the next run checks it again.
-- **Mock results go to `mock_output/`.** Invented companies can never reach the real `data/` folder.
+- **One failed stock is skipped, a lost connection stops the run.** The first affects one company. The second would make every later company look as if it had no price.
+- **Stocks are saved in `finally`.** Stocks already found are kept after an error or Ctrl+C.
+- **Mock data is only for tests.** The tests pass mock objects in and write to a temporary folder, so invented companies never reach `data/`.

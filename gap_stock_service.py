@@ -2,6 +2,13 @@ from gap_rules import detect_gap, find_announcement_index
 from report_period import ReportPeriod
 
 
+def show_progress(number, total):
+    """Show a percentage on one line when there are at least 50 stocks."""
+    if total >= 50:
+        end = "\n" if number == total else ""
+        print(f"\rChecking prices: {number / total:.0%}", end=end, flush=True)
+
+
 class GapStockService:
     """Run the whole flow without knowing where the data comes from."""
 
@@ -18,21 +25,39 @@ class GapStockService:
         found = self.repository.found_codes(self.period)
         new = []
         waiting = []
+        failed = []
 
-        for stock in candidates:
-            if stock["股票代码"] in found:
-                continue
-            bars = self.prices.get_daily(stock["股票代码"], stock["公告日期"])
-            index = find_announcement_index(bars, stock["公告日期"])
-            gap = None
-            if index is not None:
-                gap = detect_gap(bars, index)
+        try:
+            for number, stock in enumerate(candidates, start=1):
+                show_progress(number, len(candidates))
+                if stock["股票代码"] in found:
+                    continue
 
-            if gap is not None:
-                new.append({**stock, "跳空涨幅": gap, "来源": self.source.name})
-            elif index == len(bars) - 1:
-                # The next trading day has no price yet. The next run checks it again.
-                waiting.append(stock)
+                try:
+                    bars = self.prices.get_daily(stock["股票代码"], stock["公告日期"])
+                    index = find_announcement_index(bars, stock["公告日期"])
+                    gap = None
+                    if index is not None:
+                        gap = detect_gap(bars, index)
+                except ConnectionError:
+                    raise  # No connection means no prices for any stock, so stop.
+                except Exception as error:
+                    # One bad stock must not stop the others. The next run checks it again.
+                    failed.append({**stock, "原因": str(error)})
+                    continue
 
-        self.repository.add(self.period, new)
-        return {"candidates": len(candidates), "new": new, "waiting": waiting}
+                if gap is not None:
+                    new.append({**stock, "跳空涨幅": gap, "来源": self.source.name})
+                elif index == len(bars) - 1:
+                    # The next trading day has no price yet. The next run checks it again.
+                    waiting.append(stock)
+        finally:
+            # Runs even after an error or Ctrl+C, so stocks already found are kept.
+            self.repository.add(self.period, new)
+
+        return {
+            "candidates": len(candidates),
+            "new": new,
+            "waiting": waiting,
+            "failed": failed,
+        }

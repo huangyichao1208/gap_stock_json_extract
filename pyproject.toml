@@ -3,7 +3,10 @@ name = "financial-data-analysis"
 version = "0.1.0"
 description = "Find Chinese A-shares whose price gaps up after strong earnings news"
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "akshare>=1.20.94,<2",
+    "baostock>=0.9.4",
+]
 
 [dependency-groups]
 dev = [

@@ -49,6 +49,21 @@ def test_gap_is_at_least_three_percent(low, expected):
     assert detect_gap(days, 0) == expected
 
 
+@pytest.mark.parametrize("friday_low, monday_low, expected", [
+    ("10.10", "11.00", 0.048),  # Monday against Friday: 11.00 / 10.50
+    ("10.40", "10.40", 0.04),   # Friday against Thursday: 10.40 / 10.00
+    ("10.10", "10.40", None),
+])
+def test_weekend_announcement_accepts_either_gap(friday_low, monday_low, expected):
+    days = bars(
+        ("2026-10-15", "9.80", "10.00"),
+        ("2026-10-16", friday_low, "10.50"),
+        ("2026-10-19", monday_low, "11.50"),
+    )
+    index = find_announcement_index(days, "2026-10-17")
+    assert detect_gap(days, index) == expected
+
+
 def test_first_day_is_not_compared_with_last_day():
     """bars[-1] is the last day in Python, so day 0 has no previous day."""
     days = bars(("2026-10-14", "20.00", "21.00"), ("2026-10-15", "9.00", "10.00"))
