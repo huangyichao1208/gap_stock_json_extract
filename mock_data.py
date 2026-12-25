@@ -1,0 +1,74 @@
+"""Invented companies and prices, so the flow runs before the real sources exist."""
+
+from earnings_sources import ForecastSource
+
+PROFIT = "扣除非经常性损益后的净利润"
+
+
+def forecast(code, name, growth, kind="预增", indicator=PROFIT):
+    """Build one row with the columns that ForecastSource uses."""
+    return {
+        "股票代码": code,
+        "股票简称": name,
+        "预测指标": indicator,
+        "预告类型": kind,
+        "业绩变动幅度": growth,
+        "公告日期": "2026-10-14",
+    }
+
+
+def bars(*days):
+    """Build daily prices from (date, low, high). BaoStock also returns text."""
+    return [{"date": day, "low": low, "high": high} for day, low, high in days]
+
+
+class MockForecastSource(ForecastSource):
+    """Replace only fetch(). The real yg rules still choose the stocks."""
+
+    ROWS = [
+        forecast("600001", "示例次日跳空", 120.5),
+        forecast("000002", "示例当日跳空", 88.0),
+        forecast("300003", "示例跳空太小", 65.0),
+        forecast("688004", "示例等待行情", 300.0),
+        forecast("600005", "示例增长不足", 35.0),
+        forecast("600006", "示例扭亏", 500.0, kind="扭亏"),
+        forecast("600007", "示例营业收入", 90.0, indicator="营业收入"),
+    ]
+
+    def fetch(self, period):
+        """Return the same rows for every period."""
+        return self.ROWS
+
+
+class MockPriceClient:
+    """Offer the same method as BaoStockClient without using the network."""
+
+    PRICES = {
+        # Gap on the day after the announcement: 10.50 / 10.00 = +5%
+        "600001": bars(
+            ("2026-10-13", "9.60", "9.90"),
+            ("2026-10-14", "9.70", "10.00"),
+            ("2026-10-15", "10.50", "11.00"),
+        ),
+        # Gap on the announcement day: 20.80 / 20.00 = +4%
+        "000002": bars(
+            ("2026-10-13", "19.50", "20.00"),
+            ("2026-10-14", "20.80", "21.50"),
+            ("2026-10-15", "20.90", "21.80"),
+        ),
+        # Only +2%, below the 3% rule
+        "300003": bars(
+            ("2026-10-13", "29.00", "30.00"),
+            ("2026-10-14", "29.50", "30.00"),
+            ("2026-10-15", "30.60", "31.00"),
+        ),
+        # No price after the announcement day yet
+        "688004": bars(
+            ("2026-10-13", "49.00", "50.00"),
+            ("2026-10-14", "49.50", "50.50"),
+        ),
+    }
+
+    def get_daily(self, code, announce_date):
+        """Return an empty list for an unknown code."""
+        return self.PRICES.get(code, [])

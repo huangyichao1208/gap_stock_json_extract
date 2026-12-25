@@ -1,0 +1,67 @@
+class EarningsSource:
+    """Share the steps that are the same for all three kinds of earnings news.
+
+    A child class says where its rows come from and which rows are strong enough.
+    """
+
+    name = ""
+    date_column = "公告日期"
+    growth_column = "净利润-同比增长"
+    min_growth = 40
+
+    def fetch(self, period):
+        """Return one dictionary per row for the report period."""
+        raise NotImplementedError(f"The {self.name} source is not built yet.")
+
+    def is_candidate(self, row):
+        """Check the growth rate. A missing rate (NaN) is never above the limit."""
+        return row[self.growth_column] > self.min_growth
+
+    def select(self, rows):
+        """Keep strong rows, one per stock code, with the same keys for every source."""
+        stocks = []
+        used_codes = set()
+        for row in rows:
+            code = row["股票代码"]
+            if code in used_codes or not self.is_candidate(row):
+                continue
+            used_codes.add(code)
+            stocks.append({
+                "股票代码": code,
+                "股票简称": row["股票简称"],
+                "公告日期": str(row[self.date_column]),
+            })
+        return stocks
+
+
+class ForecastSource(EarningsSource):
+    """yg — earnings forecasts (业绩预告) from ak.stock_yjyg_em."""
+
+    name = "yg"
+    growth_column = "业绩变动幅度"
+
+    # TODO Step 3: add fetch(self, period) here and call AKShare.
+
+    def is_candidate(self, row):
+        """Keep profit increases measured without one-off items."""
+        return (
+            row["预告类型"] == "预增"
+            and row["预测指标"] == "扣除非经常性损益后的净利润"
+            and super().is_candidate(row)
+        )
+
+
+class ExpressSource(EarningsSource):
+    """kb — preliminary results (业绩快报) from ak.stock_yjkb_em."""
+
+    name = "kb"
+
+    # TODO Step 6: add fetch() and an is_candidate() that also needs 净利润-净利润 > 0.
+
+
+class ReportSource(EarningsSource):
+    """bg — full reports (业绩报表) from ak.stock_yjbb_em."""
+
+    name = "bg"
+
+    # TODO Step 7: same as kb, but the date column is 最新公告日期.

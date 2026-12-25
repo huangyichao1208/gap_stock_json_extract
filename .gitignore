@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+.env
+
+# Results from mock data are never real
+mock_output/
+# Previous version kept beside each quarterly JSON
+*.bak
+
+# Chinese instructions
+docs/userstory.md

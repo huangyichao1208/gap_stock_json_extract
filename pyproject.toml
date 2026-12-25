@@ -1,0 +1,14 @@
+[project]
+name = "financial-data-analysis"
+version = "0.1.0"
+description = "Find Chinese A-shares whose price gaps up after strong earnings news"
+requires-python = ">=3.14"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

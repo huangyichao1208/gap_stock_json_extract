@@ -1,0 +1,42 @@
+# Architecture
+
+## Flow
+
+```text
+main.py  →  GapStockService.run()
+              ├── source.fetch() and source.select()   strong earnings news
+              ├── repository.found_codes()             skip stocks already found
+              ├── prices.get_daily()                   daily prices
+              ├── detect_gap()                         at least 3%
+              └── repository.add()                     quarterly JSON
+```
+
+## Files
+
+| File | Contains | Responsibility |
+|---|---|---|
+| `main.py` | `main()` | Read `sys.argv`, create the objects and print the result |
+| `gap_stock_service.py` | `GapStockService` | Run the steps in order |
+| `earnings_sources.py` | `EarningsSource` and three children | Get earnings news and select strong companies |
+| `price_client.py` | `BaoStockClient` | Get daily prices |
+| `gap_stock_repository.py` | `GapStockRepository` | Read and write the JSON files |
+| `report_period.py` | `ReportPeriod` | Turn 2026 and 3 into `20260930` |
+| `gap_rules.py` | Two functions | Calculate the gap |
+| `mock_data.py` | `MockForecastSource`, `MockPriceClient` | Invented data for the skeleton and tests |
+
+## Object-oriented ideas
+
+| Idea | Where | Why |
+|---|---|---|
+| Inheritance | `ForecastSource` is an `EarningsSource` | Replaces three copied folders with one shared parent |
+| Polymorphism | `source.fetch()`, `source.is_candidate()` | The service treats every source the same way |
+| Composition | The service creates its own `ReportPeriod` | The period belongs only to that service |
+| Aggregation | The service holds a source, a price client and a repository | They are created outside and can exist without it |
+| Dependency injection | Those three are passed to `__init__()` | Mock objects can replace the network |
+
+## Decisions
+
+- **Functions for the gap rules.** They only turn input into output and hold no data, so a class would add nothing.
+- **Files named by quarter, not run date.** Quarters cannot mix, and there are no old dated files to find and delete.
+- **No list of waiting stocks.** A stock without a price is not saved, so the next run checks it again.
+- **Mock results go to `mock_output/`.** Invented companies can never reach the real `data/` folder.
