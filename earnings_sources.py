@@ -62,7 +62,14 @@ class ExpressSource(EarningsSource):
 
     name = "kb"
 
-    # TODO Step 6: add fetch() and an is_candidate() that also needs 净利润-净利润 > 0.
+    def fetch(self, period):
+        """Read every preliminary result for the quarter. There may be none yet."""
+        table = ak.stock_yjkb_em(date=period.date_text())
+        return table.to_dict("records")
+
+    def is_candidate(self, row):
+        """Growth alone is not enough: the company must also make a profit."""
+        return row["净利润-净利润"] > 0 and super().is_candidate(row)
 
 
 class ReportSource(EarningsSource):

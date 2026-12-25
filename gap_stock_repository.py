@@ -39,10 +39,13 @@ class GapStockRepository:
         """Return the codes already found this period, from any source."""
         return {stock["股票代码"] for stock in self.load(period)}
 
-    def checked_dates(self, period):
-        """Return the announcement date for each checked code: {"600001": "2026-10-14"}."""
+    def checked(self, period):
+        """Return pairs such as ("600001", "2026-10-14"), from any source.
+
+        One code can have several dates, because yg and kb are separate announcements.
+        """
         stocks = self.read(self.checked_path(period))
-        return {stock["股票代码"]: stock["公告日期"] for stock in stocks}
+        return {(stock["股票代码"], stock["公告日期"]) for stock in stocks}
 
     def add(self, period, stocks):
         """Append new stocks. Leave the file alone when there is nothing new."""
@@ -54,12 +57,10 @@ class GapStockRepository:
         self.write(self.path(period), self.load(period) + new)
 
     def add_checked(self, period, stocks):
-        """Save old plus new. A new announcement date replaces the old one."""
-        dates = self.checked_dates(period)
-        new = [s for s in stocks if dates.get(s["股票代码"]) != s["公告日期"]]
+        """Append stocks without a gap, with the same rule as add()."""
+        done = self.checked(period)
+        new = [s for s in stocks if (s["股票代码"], s["公告日期"]) not in done]
         if not new:
             return
-        new_codes = {stock["股票代码"] for stock in new}
-        old = self.read(self.checked_path(period))
-        kept = [stock for stock in old if stock["股票代码"] not in new_codes]
-        self.write(self.checked_path(period), kept + new)
+        path = self.checked_path(period)
+        self.write(path, self.read(path) + new)

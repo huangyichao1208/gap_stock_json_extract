@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from earnings_sources import ForecastSource
+from earnings_sources import ExpressSource, ForecastSource
 
 PROFIT = "扣除非经常性损益后的净利润"
 
@@ -16,6 +16,17 @@ def forecast(code, name, growth, kind="预增", indicator=PROFIT):
         "预告类型": kind,
         "业绩变动幅度": growth,
         "公告日期": date(2026, 10, 14),  # AKShare returns date objects
+    }
+
+
+def express(code, name, growth, profit=1000000.0):
+    """Build one row with the columns that ExpressSource uses."""
+    return {
+        "股票代码": code,
+        "股票简称": name,
+        "净利润-净利润": profit,
+        "净利润-同比增长": growth,
+        "公告日期": date(2026, 10, 21),
     }
 
 
@@ -43,6 +54,22 @@ class MockForecastSource(ForecastSource):
         return self.ROWS
 
 
+class MockExpressSource(ExpressSource):
+    """Replace only fetch(). The real kb rules still choose the stocks."""
+
+    ROWS = [
+        express("600001", "示例次日跳空", 110.0),  # yg already found this one
+        express("300003", "示例跳空太小", 60.0),   # yg checked it for an earlier date
+        express("600010", "示例快报跳空", 75.0),
+        express("600011", "示例亏损", 80.0, profit=-1000000.0),
+        express("600012", "示例增长不足", 40.0),
+    ]
+
+    def fetch(self, period):
+        """Return the same rows for every period."""
+        return self.ROWS
+
+
 class MockPriceClient:
     """Offer the same method as BaoStockClient without using the network."""
 
@@ -59,11 +86,19 @@ class MockPriceClient:
             ("2026-10-14", "20.80", "21.50"),
             ("2026-10-15", "20.90", "21.80"),
         ),
-        # Only +2%, below the 3% rule
+        # Only +2%, below the 3% rule. No gap after the kb announcement either
         "300003": bars(
             ("2026-10-13", "29.00", "30.00"),
             ("2026-10-14", "29.50", "30.00"),
             ("2026-10-15", "30.60", "31.00"),
+            ("2026-10-21", "30.50", "31.00"),
+            ("2026-10-22", "30.80", "31.50"),
+        ),
+        # Gap after the kb announcement: 5.30 / 5.00 = +6%
+        "600010": bars(
+            ("2026-10-20", "4.80", "4.90"),
+            ("2026-10-21", "4.85", "5.00"),
+            ("2026-10-22", "5.30", "5.50"),
         ),
         # No price after the announcement day yet
         "688004": bars(

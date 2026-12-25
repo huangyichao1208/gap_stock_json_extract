@@ -6,19 +6,20 @@ import pytest
 import main
 from gap_stock_repository import GapStockRepository
 from gap_stock_service import GapStockService, show_progress
-from mock_data import MockForecastSource, MockPriceClient, bars
+from mock_data import MockExpressSource, MockForecastSource, MockPriceClient, bars
 
 
-def make_service(folder):
+def make_service(folder, source=MockForecastSource):
     """Inject mock objects and a temporary folder."""
     return GapStockService(
-        2026, 3, MockForecastSource(), MockPriceClient(), GapStockRepository(folder)
+        2026, 3, source(), MockPriceClient(), GapStockRepository(folder)
     )
 
 
 def use_mocks(monkeypatch, folder):
     """Keep the command line tests away from the network and the data folder."""
     monkeypatch.setitem(main.SOURCES, "yg", MockForecastSource)
+    monkeypatch.setitem(main.SOURCES, "kb", MockExpressSource)
     monkeypatch.setattr(main, "PRICE_CLIENT", MockPriceClient)
     monkeypatch.setattr(main, "OUTPUT_FOLDER", folder)
 
@@ -115,9 +116,9 @@ class CountingPriceClient(MockPriceClient):
         return super().get_daily(code, announce_date)
 
 
-def run_and_count(folder):
+def run_and_count(folder, source=MockForecastSource):
     """Return the codes that one run sent to the price client."""
-    service = make_service(folder)
+    service = make_service(folder, source)
     service.prices = CountingPriceClient()
     service.run()
     return service.prices.codes
@@ -133,17 +134,22 @@ def test_second_run_only_checks_the_difference(tmp_path):
     assert run_and_count(tmp_path) == ["688004"]
 
 
-def test_new_announcement_date_is_checked_again(tmp_path):
-    """Keep the other stocks and replace the old date."""
-    service = make_service(tmp_path)
-    other = {"股票代码": "600009", "股票简称": "其他", "公告日期": "2026-10-10"}
-    old = {"股票代码": "300003", "股票简称": "示例跳空太小", "公告日期": "2026-10-10"}
-    service.repository.add_checked(service.period, [old, other])
+def test_yg_and_kb_share_the_same_files(tmp_path):
+    """kb skips the yg gap stock, but checks 300003 again for its new date."""
+    run_and_count(tmp_path)
+    assert run_and_count(tmp_path, MockExpressSource) == ["300003", "600010"]
 
-    assert "300003" in run_and_count(tmp_path)
-    assert service.repository.checked_dates(service.period) == {
-        "600009": "2026-10-10", "300003": "2026-10-14",
+    repository = GapStockRepository(tmp_path)
+    period = make_service(tmp_path).period
+    sources = {stock["股票代码"]: stock["来源"] for stock in repository.load(period)}
+    assert sources == {"600001": "yg", "000002": "yg", "600010": "kb"}
+
+    # Both dates are kept, so neither source checks 300003 a second time.
+    assert repository.checked(period) == {
+        ("300003", "2026-10-14"), ("300003", "2026-10-21"),
     }
+    assert run_and_count(tmp_path) == ["688004"]
+    assert run_and_count(tmp_path, MockExpressSource) == []
 
 
 def test_failed_and_unpriced_stocks_are_not_marked_as_checked(tmp_path, monkeypatch):
@@ -151,7 +157,7 @@ def test_failed_and_unpriced_stocks_are_not_marked_as_checked(tmp_path, monkeypa
     service = make_service(tmp_path)
     service.prices = BrokenPriceClient("300003", RuntimeError("bad data"))
     service.run()
-    assert service.repository.checked_dates(service.period) == {}
+    assert service.repository.checked(service.period) == set()
 
 
 def test_two_runs_at_the_same_time_save_each_stock_once(tmp_path):
@@ -168,12 +174,14 @@ def test_two_runs_at_the_same_time_save_each_stock_once(tmp_path):
 
 
 def test_command_line(tmp_path, monkeypatch, capsys):
+    """Run yg first, then kb, as a user would."""
     use_mocks(monkeypatch, tmp_path)
-    monkeypatch.setattr(sys, "argv", ["main.py", "2026", "3", "yg"])
-    assert main.main() == 0
-    output = capsys.readouterr().out
-    assert "New gap stocks: 2" in output
-    assert "600001" not in output  # The stocks are only in the JSON
+    for source, count in [("yg", 2), ("kb", 1)]:
+        monkeypatch.setattr(sys, "argv", ["main.py", "2026", "3", source])
+        assert main.main() == 0
+        output = capsys.readouterr().out
+        assert f"New gap stocks: {count}" in output
+        assert "600001" not in output  # The stocks are only in the JSON
 
 
 @pytest.mark.parametrize("arguments, message", [
@@ -181,7 +189,6 @@ def test_command_line(tmp_path, monkeypatch, capsys):
     (["2026", "3", "xx"], "Usage"),
     (["2026", "5", "yg"], "Quarter must be"),
     (["abc", "3", "yg"], "invalid literal"),
-    (["2026", "3", "kb"], "The kb source is not built yet."),
     (["2026", "3", "bg"], "The bg source is not built yet."),
 ])
 def test_command_line_problems(arguments, message, tmp_path, monkeypatch, capsys):

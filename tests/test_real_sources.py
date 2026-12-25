@@ -6,8 +6,8 @@ import pandas as pd
 import pytest
 
 import price_client
-from earnings_sources import ForecastSource
-from mock_data import MockForecastSource
+from earnings_sources import ExpressSource, ForecastSource
+from mock_data import MockExpressSource, MockForecastSource
 from price_client import BaoStockClient, add_exchange
 from report_period import ReportPeriod
 
@@ -47,20 +47,23 @@ def baostock(monkeypatch):
     return fake
 
 
-def test_forecast_fetch(monkeypatch):
+@pytest.mark.parametrize("source, api, mock, count, first_date", [
+    (ForecastSource(), "stock_yjyg_em", MockForecastSource, 4, "2026-10-14"),
+    (ExpressSource(), "stock_yjkb_em", MockExpressSource, 3, "2026-10-21"),
+])
+def test_akshare_fetch(source, api, mock, count, first_date, monkeypatch):
     """Ask for the right quarter and turn the table into rows that select() accepts."""
     dates = []
 
     def fake_api(date):
         dates.append(date)
-        return pd.DataFrame(MockForecastSource.ROWS)
+        return pd.DataFrame(mock.ROWS)
 
-    monkeypatch.setattr("earnings_sources.ak.stock_yjyg_em", fake_api)
-    source = ForecastSource()
+    monkeypatch.setattr(f"earnings_sources.ak.{api}", fake_api)
     stocks = source.select(source.fetch(ReportPeriod(2026, 3)))
     assert dates == ["20260930"]
-    assert len(stocks) == 4
-    assert stocks[0]["公告日期"] == "2026-10-14"
+    assert len(stocks) == count
+    assert stocks[0]["公告日期"] == first_date
 
 
 @pytest.mark.parametrize("code, expected", [

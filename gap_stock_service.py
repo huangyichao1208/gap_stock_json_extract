@@ -22,11 +22,11 @@ class GapStockService:
     def not_checked_yet(self, candidates):
         """Leave out gap stocks and stocks checked for the same announcement."""
         found = self.repository.found_codes(self.period)
-        dates = self.repository.checked_dates(self.period)
+        checked = self.repository.checked(self.period)
         return [
             stock for stock in candidates
             if stock["股票代码"] not in found
-            and dates.get(stock["股票代码"]) != stock["公告日期"]
+            and (stock["股票代码"], stock["公告日期"]) not in checked
         ]
 
     def run(self):

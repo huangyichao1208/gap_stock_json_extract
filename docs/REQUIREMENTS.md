@@ -14,7 +14,7 @@
 | No price up to the announcement day | Skip the stock. It is usually newly listed |
 | Output | One `gapstock_YYYYMMDD.json` per quarter, with a 来源 (source) field |
 | Duplicates | Skip a stock code already found in the same quarter, from any source |
-| Checked stocks | Save stocks without a gap in `checked_YYYYMMDD.json`, and do not ask for their prices again |
+| Checked stocks | Save stocks without a gap in `checked_YYYYMMDD.json`, and do not ask for their prices again. All sources share this file, matched by stock code and announcement date |
 | Saving | Write old plus new, and only when there is something new. Git keeps earlier versions |
 
 ## Not decided yet
@@ -39,5 +39,11 @@ Ask for prices only for stocks that have not been checked before.
 - To check = candidates - gap stocks - checked stocks.
 - A stock is checked when the next trading day's price exists and there is no gap.
 - Waiting stocks, failed stocks and stocks without prices are not marked as checked, so the next run tries them again.
-- A new announcement date means a new check. The new date replaces the old one.
+- A new announcement date means a new check. The new date replaced the old one until FR04.
 - Log in to BaoStock only when there is a price to ask for. The percentage counts only the stocks to check.
+
+# FR04
+Build `kb` with preliminary results from AKShare.
+- Keep a company when net profit is above 0 and growth is above 40%.
+- A stock that already has a gap from `yg` is not checked again and keeps its source.
+- `yg` and `kb` share `checked_YYYYMMDD.json`. One code can have several announcement dates, and old entries are never replaced.
